@@ -152,6 +152,7 @@ test('advanced rename with wildcard pattern and numbering preview', async () => 
 
 test('filter box and select by pattern via CLI', async () => {
   const { page } = h
+  await page.getByTestId('filter-toggle-0').click() // the filter is an icon until it is used
   await page.getByTestId('filter-0').fill('*.txt')
   await expect.poll(() => names(page, 0)).toEqual(['alpha.txt', 'gamma.txt'])
   await page.getByTestId('filter-0').fill('')

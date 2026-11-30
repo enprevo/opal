@@ -191,6 +191,11 @@ export interface Prefs {
   infotips: boolean
   toolbarButtons: string[]
   toolbarLabels: boolean
+  /**
+   * Set once the toolbar's text labels became the default. Settings saved before that have them off, so they are
+   * switched on one time; turning them off again afterwards sticks.
+   */
+  toolbarLabelsSet: boolean
   startup: 'restore' | 'folders'
   startupLeft: string
   startupRight: string
@@ -262,6 +267,12 @@ export interface UiState {
   columnWidths?: Record<string, number>
 }
 
+/** Outcome of deleting items. `untrashable` are items the trash could not take (no trash on that volume). */
+export interface DeleteResult {
+  errors: string[]
+  untrashable: string[]
+}
+
 /** The main window as it was last left: size and place when not maximized, and whether it was maximized or full screen. */
 export interface WindowState {
   width: number
@@ -327,7 +338,8 @@ export const DEFAULT_PREFS: Prefs = {
   helperDelay: 450,
   infotips: true,
   toolbarButtons: [],
-  toolbarLabels: false,
+  toolbarLabels: true,
+  toolbarLabelsSet: true,
   startup: 'restore',
   startupLeft: '',
   startupRight: '',

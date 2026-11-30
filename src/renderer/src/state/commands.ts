@@ -407,7 +407,7 @@ const handlers: Record<string, Handler> = {
     if (a.FILTER !== undefined) {
       const f = argString(a, 'FILTER')
       if (f !== undefined) A.setTabProps(pane, { filter: f })
-      else document.querySelector<HTMLInputElement>(`[data-pane="${pane}"] .filter-input`)?.focus()
+      else A.openFilter(pane)
     }
     if (a.NAVLOCK !== undefined) A.setNavLock(toggleValue(s.navLock, argString(a, 'NAVLOCK')))
     if (a.STATUSBAR !== undefined) A.setPrefs({ showStatusBar: toggleValue(s.prefs.showStatusBar, argString(a, 'STATUSBAR')) })
@@ -417,7 +417,7 @@ const handlers: Record<string, Handler> = {
       const tab = activeTab(pane)
       if (f === '!prev') A.setTabProps(pane, { filter: tab.prevFilter, prevFilter: tab.filter })
       else if (f !== undefined) A.setTabProps(pane, { filter: f, prevFilter: tab.filter || tab.prevFilter })
-      else document.querySelector<HTMLInputElement>(`[data-pane="${pane}"] .filter-input`)?.focus()
+      else A.openFilter(pane)
     }
     const fs = argString(a, 'FONTSCALE')
     if (fs) {
@@ -673,7 +673,15 @@ function onKeyDown(e: KeyboardEvent): void {
     if (e.key === 'Escape' && s.contextMenu) setState({ contextMenu: null })
     return
   }
-  if (isTypingTarget(e.target)) return
+  if (isTypingTarget(e.target)) {
+    // F5 reloads the folders also while the filter box or the path box has the focus (it cannot be typed text).
+    const bound = s.hotkeys[comboFromEvent(e)]
+    if (e.key === 'F5' && bound && /^Go\s+REFRESH\b/i.test(bound)) {
+      e.preventDefault()
+      void runCommand(bound)
+    }
+    return
+  }
 
   const combo = comboFromEvent(e)
   const bound = s.hotkeys[combo]

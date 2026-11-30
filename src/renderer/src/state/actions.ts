@@ -1187,10 +1187,42 @@ export async function deleteSelected(permanent = false, quiet = false): Promise<
   const entries = visibleEntries(tab, s.prefs)
   const lastIdx = entries.findIndex((e) => e.path === items[items.length - 1].path)
   const next = entries.slice(lastIdx + 1).find((e) => !items.some((i) => i.path === e.path)) ?? entries.slice(0, lastIdx).reverse().find((e) => !items.some((i) => i.path === e.path))
-  const errors = await api().remove(items.map((e) => e.path), useTrash)
+  const errors = await removePaths(items.map((e) => e.path), useTrash, quiet)
   if (errors.length) toast(`Delete: ${errors.length} error(s): ${errors[0]}`, 'error')
   updateTab(pane, null, () => ({ selected: new Set(), focusPath: next?.path ?? null }))
   await refreshAll()
+}
+
+/** Opens the filter box of a pane (it is a small icon until used) and puts the cursor in it. */
+export function openFilter(pane: 0 | 1): void {
+  window.dispatchEvent(new CustomEvent('opal-filter', { detail: pane }))
+}
+
+/**
+ * Deletes items and returns the error messages. With the trash on, an item the trash cannot take (a network drive such
+ * as H:, some external disks have no trash) is not an error: the user is asked whether to delete it permanently
+ * instead, like Explorer does. Without a question (`quiet`) it stays untouched and is reported.
+ */
+export async function removePaths(paths: string[], useTrash: boolean, quiet = false): Promise<string[]> {
+  const first = await api().remove(paths, useTrash)
+  const errors = [...first.errors]
+  const left = first.untrashable
+  if (!left.length) return errors
+  const ok =
+    !quiet &&
+    (await openDialog<boolean>('confirm', {
+      title: 'Delete permanently',
+      message:
+        (left.length === 1
+          ? `"${basename(left[0])}" cannot be moved to the trash`
+          : `${left.length} items cannot be moved to the trash`) +
+        ' (network drives and some external disks have no trash). Delete permanently? This cannot be undone.',
+      danger: true,
+      okLabel: 'Delete permanently'
+    }))
+  if (ok) errors.push(...(await api().remove(left, false)).errors)
+  else if (quiet) errors.push(...left.map((p) => `${basename(p)}: cannot be moved to the trash`))
+  return errors
 }
 
 export async function createFolder(name?: string): Promise<void> {

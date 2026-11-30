@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { X, Plus, ArrowLeft, ArrowRight, ArrowUp, ChevronRight, Filter } from 'lucide-react'
 import { activeTab, findVisible, getState, setState, useStore, visibleEntries } from '../state/store'
 import * as A from '../state/actions'
+import { keyFor } from '../state/commands'
 import { breadcrumbs, basename } from '@shared/paths'
 import { formatSize, pluralize } from '@shared/format'
 import { FileList } from './FileList'
@@ -208,31 +209,78 @@ function LocationBar({ pane, dual, isSource }: { pane: 0 | 1; dual: boolean; isS
   )
 }
 
+/**
+ * The filter is a small icon next to the path until it is used, so the path has all the room (and can be read and
+ * selected whole). It opens on a click on the icon or with the Filter command (F3), and stays open while a filter is set.
+ */
 function FilterBox({ pane }: { pane: 0 | 1 }) {
   const filter = useStore((s) => activeTab(pane, s).filter)
+  const [open, setOpen] = useState(false)
+  const [focusNow, setFocusNow] = useState(0)
+  const input = useRef<HTMLInputElement>(null)
+  const show = (): void => {
+    setOpen(true)
+    setFocusNow((n) => n + 1)
+  }
+  useEffect(() => {
+    const on = (e: Event): void => {
+      if ((e as CustomEvent<number>).detail === pane) show()
+    }
+    window.addEventListener('opal-filter', on)
+    return () => window.removeEventListener('opal-filter', on)
+  }, [pane])
+  useEffect(() => {
+    if (focusNow) input.current?.focus()
+  }, [focusNow])
+
+  if (!open && !filter) {
+    const key = keyFor('Set FILTER')
+    return (
+      <button
+        className="filter-toggle"
+        data-testid={`filter-toggle-${pane}`}
+        title={`Filter this folder${key ? ` (${key})` : ''}`}
+        aria-label="Filter"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={show}
+      >
+        <Filter size={14} />
+      </button>
+    )
+  }
   return (
     <div className={`filter-box${filter ? ' active' : ''}`}>
       <Filter size={12} />
       <input
+        ref={input}
         className="filter-input"
         data-testid={`filter-${pane}`}
         placeholder="Filter"
         value={filter}
         spellCheck={false}
         onChange={(e) => A.setTabProps(pane, { filter: e.target.value })}
+        onBlur={() => !filter && setOpen(false)}
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
             A.setTabProps(pane, { filter: '' })
+            setOpen(false)
             ;(e.target as HTMLInputElement).blur()
           } else if (e.key === 'Enter' || e.key === 'ArrowDown') {
             ;(e.target as HTMLInputElement).blur()
             focusList(pane)
           }
-          e.stopPropagation()
+          // F5 must reach the keyboard handler (reload), everything else stays in the box.
+          if (e.key !== 'F5') e.stopPropagation()
         }}
       />
       {filter && (
-        <button className="filter-clear" onClick={() => A.setTabProps(pane, { filter: '' })}>
+        <button
+          className="filter-clear"
+          onClick={() => {
+            A.setTabProps(pane, { filter: '' })
+            setOpen(false)
+          }}
+        >
           <X size={11} />
         </button>
       )}

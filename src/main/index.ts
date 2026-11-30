@@ -180,16 +180,8 @@ function registerIpc(): void {
     return r
   })
   ipcMain.handle('fs:delete', async (_e, paths: string[], useTrash: boolean) => {
-    if (!useTrash) return fsx.deletePermanent(paths)
-    const errors: string[] = []
-    for (const p of paths) {
-      try {
-        await shell.trashItem(p)
-      } catch (e) {
-        errors.push(`${path.basename(p)}: ${(e as Error).message}`)
-      }
-    }
-    return errors
+    if (!useTrash) return { errors: await fsx.deletePermanent(paths), untrashable: [] }
+    return fsx.trashItems(paths, (p) => shell.trashItem(p))
   })
 
   ipcMain.handle('fs:transfer', async (e, req: TransferRequest, jobId: string) => {

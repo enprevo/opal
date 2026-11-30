@@ -3,6 +3,21 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.4.1] — 2026-11-30
+
+### Fixed
+
+- Deleting on a network drive (H: and the like) or any disk without a trash no longer stops at "cannot move to the
+  trash": Opal asks whether to delete permanently instead, like Explorer does. The Duplicate File Finder does the same.
+- F5 reloads the folders also while the cursor is in the filter box or the path box; before, the key was swallowed there.
+
+### Changed
+
+- The toolbar shows the name under each icon (Settings → Toolbar → "Show text under the icons" turns it off). It is
+  switched on once for settings saved before, so you see it after updating; turning it off again sticks.
+- The filter next to the path is a small icon until it is used, so the path has all the room and can be read and
+  selected whole. Click the icon or press F3 (Filter) to open it; it folds back when emptied.
+
 ## [0.4.0] — 2026-11-26
 
 ### Changed
@@ -173,6 +188,7 @@ First public release.
   <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+digit and Option/AltGr combinations; Ubuntu AppImages start under the AppArmor
   user-namespace restriction; "Open terminal here" finds the terminal of each desktop.
 
+[0.4.1]: https://github.com/enprevo/opal/releases/tag/v0.4.1
 [0.4.0]: https://github.com/enprevo/opal/releases/tag/v0.4.0
 [0.3.0]: https://github.com/enprevo/opal/releases/tag/v0.3.0
 [0.2.0]: https://github.com/enprevo/opal/releases/tag/v0.2.0
