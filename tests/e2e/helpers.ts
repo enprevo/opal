@@ -89,3 +89,13 @@ export async function exists(p: string): Promise<boolean> {
 export function cssValue(p: string): string {
   return p.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
 }
+
+/**
+ * Clicks the empty bottom of a file list, to give it the keyboard focus without selecting anything. A fixed y can fall
+ * under the status bar in a small window (the toolbar wraps onto more rows when it shows the button names).
+ */
+export async function focusListEmptyArea(page: Page, pane: 0 | 1 = 0): Promise<void> {
+  const list = page.locator(`[data-testid="list-${pane}"]`)
+  const box = await list.boundingBox()
+  await list.click({ position: { x: 300, y: Math.max(8, (box?.height ?? 400) - 12) } })
+}

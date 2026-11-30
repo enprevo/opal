@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { promises as fsp } from 'node:fs'
 import * as path from 'node:path'
-import { launch, write, names, selectedNames, focusedName, item, exists, type Harness } from './helpers'
+import { launch, write, names, selectedNames, focusedName, item, exists, focusListEmptyArea, type Harness } from './helpers'
 
 let h: Harness
 
@@ -22,7 +22,7 @@ test.afterEach(async () => {
 })
 
 async function focusList(pane: 0 | 1 = 0): Promise<void> {
-  await h.page.locator(`[data-testid="list-${pane}"]`).click({ position: { x: 300, y: 400 } })
+  await focusListEmptyArea(h.page, pane)
 }
 
 test('expandable folders: → expands, → enters, ← goes to parent, ← collapses', async () => {

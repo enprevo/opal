@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { promises as fsp } from 'node:fs'
 import * as path from 'node:path'
-import { launch, write, names, selectedNames, focusedName, item, exists, type Harness } from './helpers'
+import { focusListEmptyArea, launch, write, names, selectedNames, focusedName, item, exists, type Harness } from './helpers'
 
 let h: Harness
 
@@ -41,7 +41,7 @@ test('navigate into folder with double click and back up with Backspace', async 
 
 test('edit the location bar to navigate', async () => {
   const { page } = h
-  await page.locator('[data-testid="list-0"]').click({ position: { x: 300, y: 300 } })
+  await focusListEmptyArea(page, 0)
   await page.keyboard.press('Control+L')
   const input = page.getByTestId('path-input-0')
   await expect(input).toBeFocused()
@@ -123,7 +123,7 @@ test('inline rename (F2) and undo (Ctrl+Z)', async () => {
 
 test('create folder (Ctrl+N) and file (Ctrl+O)', async () => {
   const { page } = h
-  await page.locator('[data-testid="list-0"]').click({ position: { x: 300, y: 300 } })
+  await focusListEmptyArea(page, 0)
   await page.keyboard.press('Control+N')
   await page.getByTestId('prompt-input').fill('Projects')
   await page.getByTestId('prompt-input').press('Enter')
@@ -157,7 +157,7 @@ test('filter box and select by pattern via CLI', async () => {
   await expect.poll(() => names(page, 0)).toEqual(['alpha.txt', 'gamma.txt'])
   await page.getByTestId('filter-0').fill('')
   await expect.poll(() => names(page, 0)).toHaveLength(4)
-  await page.locator('[data-testid="list-0"]').click({ position: { x: 300, y: 300 } })
+  await focusListEmptyArea(page, 0)
   await page.keyboard.press('>')
   await page.getByTestId('cli-input').fill('Select PATTERN=*.(log|txt) FILES')
   await page.getByTestId('cli-input').press('Enter')
@@ -166,7 +166,7 @@ test('filter box and select by pattern via CLI', async () => {
 
 test('tabs: open, navigate, switch and close', async () => {
   const { page } = h
-  await page.locator('[data-testid="list-0"]').click({ position: { x: 300, y: 300 } })
+  await focusListEmptyArea(page, 0)
   await page.keyboard.press('Control+T')
   await expect(page.locator('[data-testid="pane-0"] .tab')).toHaveCount(2)
   await (await item(page, 0, 'sub')).dblclick()
@@ -193,7 +193,7 @@ test('clipboard copy & paste between panes', async () => {
   const { page } = h
   await clickItem(0, 'beta.log')
   await page.keyboard.press('Control+C')
-  await page.locator('[data-testid="list-1"]').click({ position: { x: 300, y: 300 } })
+  await focusListEmptyArea(page, 1)
   await page.keyboard.press('Control+V')
   await expect.poll(() => names(page, 1)).toContain('beta.log')
   expect(await exists(path.join(h.left, 'beta.log'))).toBe(true)
@@ -218,7 +218,7 @@ test('folder tree keyboard navigation expands and navigates', async () => {
 
 test('find files dialog searches recursively', async () => {
   const { page } = h
-  await page.locator('[data-testid="list-0"]').click({ position: { x: 300, y: 300 } })
+  await focusListEmptyArea(page, 0)
   await page.keyboard.press('Control+F')
   await expect(page.getByTestId('find-dialog')).toBeVisible()
   await page.getByTestId('find-pattern').fill('*.txt')
@@ -240,7 +240,7 @@ test('viewer pane previews text files', async () => {
 
 test('synchronize copies missing files to destination', async () => {
   const { page } = h
-  await page.locator('[data-testid="list-0"]').click({ position: { x: 300, y: 300 } })
+  await focusListEmptyArea(page, 0)
   await page.keyboard.press('Control+Y')
   await expect(page.getByTestId('sync-dialog')).toBeVisible()
   await expect(page.getByTestId('sync-list')).toContainText('Only in source')
@@ -253,7 +253,7 @@ test('synchronize copies missing files to destination', async () => {
 
 test('favorites, theme and settings persist to disk', async () => {
   const { page } = h
-  await page.locator('[data-testid="list-0"]').click({ position: { x: 300, y: 300 } })
+  await focusListEmptyArea(page, 0)
   await page.keyboard.press('Control+D')
   await expect(page.getByTestId('favbar-item')).toHaveCount(1)
   await page.getByTestId('tb-theme').click()
@@ -297,7 +297,7 @@ test('context menu offers actions and view modes switch', async () => {
 
 test('flat view lists files from subfolders', async () => {
   const { page } = h
-  await page.locator('[data-testid="list-0"]').click({ position: { x: 300, y: 300 } })
+  await focusListEmptyArea(page, 0)
   await page.keyboard.press('Control+Shift+F')
   await expect.poll(() => names(page, 0)).toEqual(['alpha.txt', 'beta.log', 'gamma.txt', path.join('sub', 'inner.txt')])
   await page.keyboard.press('Control+Shift+F')
@@ -307,7 +307,7 @@ test('flat view lists files from subfolders', async () => {
 test('duplicate finder groups identical files', async () => {
   const { page } = h
   await write(path.join(h.left, 'copy-of-alpha.txt'), 'hello alpha')
-  await page.locator('[data-testid="list-0"]').click({ position: { x: 300, y: 300 } })
+  await focusListEmptyArea(page, 0)
   await page.keyboard.press('Control+U')
   await expect(page.getByTestId('duplicates-dialog')).toBeVisible()
   await expect(page.locator('[data-testid="dupes-list"] .dupe-group')).toHaveCount(1)

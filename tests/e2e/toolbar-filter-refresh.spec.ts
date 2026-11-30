@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import * as path from 'node:path'
-import { launch, names, write, type Harness } from './helpers'
+import { focusListEmptyArea, launch, names, write, type Harness } from './helpers'
 
 let h: Harness
 
@@ -37,7 +37,7 @@ test('the filter is a small icon next to the path until it is used', async () =>
   expect((await page.getByTestId('breadcrumbs-0').boundingBox())!.width).toBeGreaterThanOrEqual(folded - 1)
 
   // The Filter command (F3) opens it with the cursor inside.
-  await page.locator('[data-testid="list-0"]').click({ position: { x: 300, y: 300 } })
+  await focusListEmptyArea(page)
   await page.keyboard.press('F3')
   await expect(page.getByTestId('filter-0')).toBeFocused()
   await page.getByTestId('filter-0').press('Escape')
@@ -57,7 +57,7 @@ test('F5 reloads the folder, also with the cursor in the filter box or the path 
   })
   const calls = (): Promise<number> => app.evaluate(() => (globalThis as unknown as { __lists: number }).__lists)
 
-  await page.locator('[data-testid="list-0"]').click({ position: { x: 300, y: 300 } })
+  await focusListEmptyArea(page)
   let before = await calls()
   await page.keyboard.press('F5')
   await expect.poll(calls).toBeGreaterThan(before)
