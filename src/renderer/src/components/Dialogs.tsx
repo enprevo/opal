@@ -13,6 +13,7 @@ import { PrefsDialog, SetupDialog } from './Settings'
 import { SemanticDialog, TaggedDialog } from './SemanticSearch'
 import { FileIcon } from './FileIcon'
 import { FavoritesEditor } from './FavoritesEditor'
+import { CompressDialog, ExtractDialog } from './ArchiveDialogs'
 
 export function DialogHost() {
   const dialog = useStore((s) => s.dialog)
@@ -67,6 +68,12 @@ export function DialogHost() {
       break
     case 'duplicates':
       body = <DuplicatesDialog {...(p as { root: string })} />
+      break
+    case 'compress':
+      body = <CompressDialog {...(p as React.ComponentProps<typeof CompressDialog>)} />
+      break
+    case 'extract':
+      body = <ExtractDialog {...(p as React.ComponentProps<typeof ExtractDialog>)} />
       break
   }
   return (

@@ -3,6 +3,16 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Compress and extract from the right-click menu, of files, folders and the folder in the path bar or sidebar:
+  "Compress to name.zip" and "Compress…" (ZIP, TAR.GZ, or 7Z when 7-Zip is installed); on archives "Extract here",
+  "Extract to name", "Extract to other pane" and "Extract to…". ZIP and TAR need nothing else; 7Z and RAR need
+  7-Zip or UnRAR (the tar of Windows and macOS reads many of them too). Progress, cancel and undo; nothing existing
+  is ever overwritten; password-protected files are reported, not extracted.
+
 ## [0.4.1] — 2026-11-30
 
 ### Fixed

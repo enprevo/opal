@@ -17,9 +17,10 @@ import {
   type PaneState,
   type TabState
 } from './store'
-import { DEFAULT_LABELS, DEFAULT_PREFS, FOLDER_COLORS, type ConflictPolicy, type LabelDef, type Favorite, type UiState, type FileEntry, type FolderFormat, type FolderStyle, type GroupBy, type LayoutPreset, type Prefs, type SessionPane, type SortSpec, type TransferOp, type ViewMode } from '@shared/types'
+import { DEFAULT_LABELS, DEFAULT_PREFS, FOLDER_COLORS, type ArchiveResult, type ConflictPolicy, type LabelDef, type Favorite, type UiState, type FileEntry, type FolderFormat, type FolderStyle, type GroupBy, type LayoutPreset, type Prefs, type SessionPane, type SortSpec, type TransferOp, type ViewMode } from '@shared/types'
 import { basename, dirname, isAncestor, join, normalize, samePath } from '@shared/paths'
 import { compilePattern } from '@shared/wildcard'
+import { suggestedArchiveName, type ArchiveFormat } from '@shared/archives'
 import { groupsInOrder, insertFavorites, moveFavorites, renameGroup, type FavoriteTarget } from '@shared/favorites'
 import { defaultHotkeys, effectiveHotkeys, hotkeyOverrides, installKeyboard } from './commands'
 
@@ -1145,6 +1146,80 @@ export async function transferItems(op: TransferOp, sources: string[], dest: str
     refreshUndo()
     await refreshAll()
   }
+}
+
+// ---------------------------------------------------------------------------
+// Archives
+// ---------------------------------------------------------------------------
+
+/** Runs a compress or extract job with its progress shown, then selects what it created. */
+async function archiveJob(op: 'compress' | 'extract', run: (jobId: string) => Promise<ArchiveResult>): Promise<void> {
+  rememberSelection()
+  const jobId = newJobId()
+  setState((s) => ({
+    jobs: { ...s.jobs, [jobId]: { jobId, op, currentFile: '', doneBytes: 0, totalBytes: 0, doneFiles: 0, totalFiles: 0, finished: false, errors: [] } }
+  }))
+  let created: string[] = []
+  try {
+    const res = await run(jobId)
+    created = res.created
+    if (res.errors.length) toast(`${op === 'compress' ? 'Compression' : 'Extraction'} finished with ${res.errors.length} error(s): ${res.errors[0]}`, 'error')
+    else if (res.cancelled) toast('Operation cancelled')
+    else if (!created.length) toast('The archive is empty')
+    else if (created.length > 1) toast(`Extracted ${created.length} items`)
+    else toast(`${op === 'compress' ? 'Created' : 'Extracted'} ${basename(created[0])}`)
+  } catch (e) {
+    toast(cleanError(e), 'error')
+  } finally {
+    setTimeout(() => setState((s) => {
+      const jobs = { ...s.jobs }
+      delete jobs[jobId]
+      return { jobs }
+    }), 600)
+    refreshUndo()
+    await refreshAll()
+    const first = created[0]
+    const folder = first ? dirname(first) : null
+    if (first && folder) {
+      const s = getState()
+      const pane = ([s.activePane, s.activePane === 0 ? 1 : 0] as const).find((p) => (p === s.activePane || s.prefs.dualDisplay) && samePath(activeTab(p).path, folder))
+      if (pane !== undefined) await refreshPane(pane, basename(first))
+    }
+  }
+}
+
+/** Creates `name.format` in `folder` from the given items. */
+export async function compressItems(sources: string[], folder: string, name: string, format: ArchiveFormat = 'zip'): Promise<void> {
+  await archiveJob('compress', (jobId) => api().compress({ sources, target: join(folder, `${name}.${format}`), format }, jobId))
+}
+
+/** Asks for name, format and destination, then compresses. */
+export async function compressDialog(sources: { path: string; name: string; isDir: boolean }[], folder: string): Promise<void> {
+  if (!sources.length) return
+  const { sevenZip } = await api().archiveTools()
+  const answer = await openDialog<{ name: string; folder: string; format: ArchiveFormat }>('compress', {
+    name: suggestedArchiveName(sources, basename(folder)),
+    folder,
+    count: sources.length,
+    sevenZip
+  })
+  if (answer) await compressItems(sources.map((e) => e.path), answer.folder, answer.name, answer.format)
+}
+
+/** Unpacks into `folder`, or next to each archive when no folder is given. `subfolder`: one new folder per archive. */
+export async function extractItems(archives: string[], subfolder: boolean, folder?: string): Promise<void> {
+  const groups = new Map<string, string[]>()
+  for (const a of archives) {
+    const target = folder ?? dirname(a)
+    if (target) groups.set(target, [...(groups.get(target) ?? []), a])
+  }
+  for (const [destDir, list] of groups) await archiveJob('extract', (jobId) => api().extract({ archives: list, destDir, subfolder }, jobId))
+}
+
+/** Asks where to unpack the archives, then does it. */
+export async function extractDialog(archives: string[], folder: string): Promise<void> {
+  const answer = await openDialog<{ folder: string; subfolder: boolean }>('extract', { folder, names: archives.map((a) => basename(a)) })
+  if (answer) await extractItems(archives, answer.subfolder, answer.folder)
 }
 
 export async function copySelectedToDest(op: TransferOp, dest?: string): Promise<void> {

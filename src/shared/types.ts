@@ -48,6 +48,25 @@ export interface TransferRequest {
   ensureDestDir?: boolean
 }
 
+export interface CompressRequest {
+  sources: string[]
+  /** Full path of the archive to create; a number is added if it exists. */
+  target: string
+  format: 'zip' | 'tar.gz' | '7z'
+}
+
+export interface ExtractRequest {
+  archives: string[]
+  destDir: string
+  /** Put each archive's content in a new folder named after it. */
+  subfolder: boolean
+}
+
+export interface ArchiveResult extends JobProgress {
+  /** The archive or the items that were created. */
+  created: string[]
+}
+
 export interface JobProgress {
   jobId: string
   op: string

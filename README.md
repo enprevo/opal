@@ -40,6 +40,7 @@ understands what your documents are *about*, without sending anything to the clo
 | **Colour labels** | Tag files with colours (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1…7</kbd>), show them as a column, group by them, and list everything with a label from the sidebar. |
 | **Helper cards** | Hover any button, menu item, column or file: a card explains it *beside* the item, never on top of it. File infotips show kind, size, dates and dimensions. |
 | **Safe file operations** | Copy and move with progress, cancel and conflict policies (skip, keep both, replace if newer, replace); temp-file writes so a failed copy never destroys the original; undo for rename, move, copy and create. |
+| **Archives** | Right-click to compress to ZIP, TAR.GZ or 7Z and to extract here, to a folder named after the archive or to the other pane, with progress, cancel and undo. Nothing is overwritten. |
 | **Power tools** | Advanced batch rename (wildcards, regex, numbering, case, date macros, presets), Find, Synchronize folders, Duplicate finder, Split/Join, checksums, Flat View, a command line (`>`) with a small command language, and editable hotkeys. |
 | **Make it yours** | Light/dark/system theme, accent colour, density, fonts, stripes and grid lines, custom toolbar, standard or Commander-style keys, layout presets, startup folders, and a first-run setup assistant. Every setting can be exported and imported, across Windows, macOS and Linux. |
 

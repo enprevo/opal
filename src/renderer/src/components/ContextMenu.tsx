@@ -48,13 +48,18 @@ import {
   PaintBucket,
   StarOff,
   Settings2,
-  FolderInput
+  FolderInput,
+  FileArchive,
+  PackageOpen,
+  FolderOutput
 } from 'lucide-react'
 import { activeTab, getState, setState, useStore } from '../state/store'
 import { keyFor, runCommand } from '../state/commands'
 import * as A from '../state/actions'
 import { COLUMN_LABELS, GROUP_OPTIONS } from './FileList'
 import { FOLDER_COLORS, type Favorite, type FileEntry, type SortColumn, type ViewMode } from '@shared/types'
+import { archiveBaseName, archiveKind, suggestedArchiveName } from '@shared/archives'
+import { basename, dirname } from '@shared/paths'
 
 export interface MenuItem {
   icon?: LucideIcon
@@ -279,6 +284,31 @@ function folderLookItems(path: string, favorite: Favorite | undefined): MenuEntr
   ]
 }
 
+/** Compress and, when everything chosen is an archive, extract. New items go next to the chosen ones. */
+function archiveItems(pane: 0 | 1, items: { path: string; name: string; isDir: boolean }[]): MenuEntry[] {
+  const folder = items.length ? dirname(items[0].path) : null
+  if (!folder) return []
+  const paths = items.map((e) => e.path)
+  const many = items.length > 1
+  const name = suggestedArchiveName(items, basename(folder))
+  const archives = items.every((e) => !e.isDir && archiveKind(e.name))
+  const s = getState()
+  const other = s.prefs.dualDisplay ? activeTab(pane === 0 ? 1 : 0).path : null
+  return [
+    ...(archives
+      ? ([
+          { icon: PackageOpen, label: 'Extract here', desc: 'Unpack into this folder. Nothing is overwritten: an item that already exists gets a number.', testId: 'extract-here', action: () => void A.extractItems(paths, false) },
+          { icon: FolderOutput, label: many ? 'Extract each to its own folder' : `Extract to "${archiveBaseName(items[0].name)}"`, desc: 'Unpack into a new folder named after the archive', testId: 'extract-folder', action: () => void A.extractItems(paths, true) },
+          ...(other && other !== folder ? [{ icon: PanelRightOpen, label: 'Extract to other pane', desc: 'Unpack into a new folder in the destination pane', testId: 'extract-other', action: () => void A.extractItems(paths, true, other) }] : []),
+          { icon: FolderSearch, label: 'Extract to…', desc: 'Choose the destination folder', testId: 'extract-to', action: () => void A.extractDialog(paths, other ?? folder) },
+          'sep'
+        ] as MenuEntry[])
+      : []),
+    { icon: FileArchive, label: `Compress to "${name}.zip"`, desc: `Create a ZIP archive of ${many ? `the ${items.length} selected items` : `"${items[0].name}"`} in this folder`, testId: 'compress-zip', action: () => void A.compressItems(paths, folder, name) },
+    { icon: FileArchive, label: 'Compress…', desc: 'Choose name, format (ZIP, TAR.GZ, 7Z) and destination of the archive', testId: 'compress-dialog-open', action: () => void A.compressDialog(items, folder) }
+  ]
+}
+
 /** Menu of a folder shown by name: path bar, folder tree and favorites (not part of the list selection). */
 function buildFolderItems(pane: 0 | 1, path: string, favoriteEntry?: Favorite): MenuEntry[] {
   const s = getState()
@@ -290,6 +320,8 @@ function buildFolderItems(pane: 0 | 1, path: string, favoriteEntry?: Favorite): 
     { icon: FolderSearch, label: 'Show in system file manager', desc: 'Open this folder in Explorer / Finder / your desktop file manager', action: () => void window.opal.reveal(path) },
     { icon: Link, label: 'Copy full path', desc: 'Copy the complete path as text', action: () => void window.opal.writeClipboardText(path) },
     'sep',
+    // A drive or the root has no folder to put the archive in.
+    ...(dirname(path) ? [...archiveItems(pane, [{ path, name: basename(path), isDir: true }]), 'sep' as const] : []),
     { icon: Info, label: 'Properties', desc: 'Size, dates and attributes of this folder', testId: 'folder-properties', action: () => void A.showFolderProperties(pane, path) },
     'sep',
     ...folderLookItems(path, favorite),
@@ -364,6 +396,8 @@ function buildItems(pane: 0 | 1, t: FileEntry | null): MenuEntry[] {
         ] as MenuEntry[])
       : []),
     { icon: FolderInput, label: 'Move to new folder…', desc: `Create a folder here and move ${what} into it`, hint: keyFor('CreateFolder MOVESELECTED'), testId: 'move-to-new-folder', action: run('CreateFolder MOVESELECTED') },
+    'sep',
+    ...archiveItems(pane, sel.length ? sel : [t]),
     'sep',
     { icon: PencilLine, label: multi ? 'Rename…' : 'Rename', desc: multi ? 'Batch rename with wildcards, regex, numbering and live preview' : 'Edit the name in place', hint: keyFor('Rename'), action: run(multi ? 'Rename ADVANCED' : 'Rename') },
     { icon: Wand2, label: 'Advanced rename…', desc: 'Batch rename with wildcards, regular expressions, numbering, case and date macros', hint: keyFor('Rename ADVANCED'), action: run('Rename ADVANCED') },
