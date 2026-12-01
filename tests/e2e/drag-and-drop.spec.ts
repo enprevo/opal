@@ -93,6 +93,8 @@ test('files dropped in Opal are copied or moved as the keys say, on panes, folde
   await dragFiles(h, await item(p, 0, 'a.txt'), await item(p, 0, 'folder'), { keys: ['Shift'] })
   await expect.poll(() => both(L('folder', 'a.txt'), L('folder', 'b.txt'))).toEqual([true, true])
   await expect.poll(() => both(L('a.txt'), L('b.txt'))).toEqual([false, false])
+  // The list is read again a moment after the disk changes (later on Windows): wait for it before comparing.
+  await expect.poll(async () => (await names(p, 0)).filter((n) => n === 'a.txt' || n === 'b.txt')).toEqual([])
 
   // The folder row of the other pane's list does the same; dropping on the folder the files are in does nothing.
   const before = await names(p, 0)
