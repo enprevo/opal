@@ -3,26 +3,21 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.4.1] — 2026-11-30
 
 ### Fixed
 
 - Files and folders can be dragged out of Opal into other applications, from every view and several at once: attach
   them to a mail in Outlook, upload them to Google Drive or another web page, drop them on the desktop or in another
   file manager. Before, the other application received only their paths, as text.
-- Dropping inside Opal works as before (Ctrl copies, Shift moves). Two differences: other applications are offered a
-  copy, so the files stay in their folder, and on Windows and Linux the pointer shows "copy" also while Shift moves.
-
-## [0.4.1] — 2026-11-30
-
-### Fixed
-
 - Deleting on a network drive (H: and the like) or any disk without a trash no longer stops at "cannot move to the
   trash": Opal asks whether to delete permanently instead, like Explorer does. The Duplicate File Finder does the same.
 - F5 reloads the folders also while the cursor is in the filter box or the path box; before, the key was swallowed there.
 
 ### Changed
 
+- Dropping inside Opal works as before (Ctrl copies, Shift moves). Two differences: other applications are offered a
+  copy, so the files stay in their folder, and on Windows and Linux the pointer shows "copy" also while Shift moves.
 - The toolbar shows the name under each icon (Settings → Toolbar → "Show text under the icons" turns it off). It is
   switched on once for settings saved before, so you see it after updating; turning it off again sticks.
 - The filter next to the path is a small icon until it is used, so the path has all the room and can be read and
