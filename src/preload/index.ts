@@ -16,6 +16,7 @@ import type {
   SemanticSearchResult,
   SemanticStatus
 } from '../shared/types'
+import type { DragIcon } from '../shared/dragDrop'
 
 export interface AppInfo {
   platform: NodeJS.Platform
@@ -92,7 +93,8 @@ const api = {
   writeClipboardText: (text: string): Promise<void> => ipcRenderer.invoke('clipboard:writeText', text),
   pickFolder: (): Promise<string | null> => ipcRenderer.invoke('dialog:pickFolder'),
   icon: (p: string, isDir: boolean, size: 'small' | 'normal' | 'large' = 'small'): Promise<string> => ipcRenderer.invoke('icon:get', p, isDir, size),
-  startDrag: (paths: string[]): void => ipcRenderer.send('drag:start', paths),
+  /** Call from a prevented dragstart. Resolves when the drag is over (on macOS as soon as it has started). */
+  startDrag: (paths: string[], icon?: DragIcon): Promise<void> => ipcRenderer.invoke('drag:start', paths, icon),
   watch: (dirs: string[]): void => ipcRenderer.send('watch:set', dirs),
   nativeEdit: (action: string): void => ipcRenderer.send('edit:native', action),
   onMenuEdit: (cb: (action: string) => void): (() => void) => {

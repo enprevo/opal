@@ -1,4 +1,4 @@
-import { _electron as electron, type ElectronApplication, type Page } from '@playwright/test'
+import { _electron as electron, expect, type ElectronApplication, type Locator, type Page } from '@playwright/test'
 import { promises as fsp, realpathSync } from 'node:fs'
 import * as path from 'node:path'
 import * as os from 'node:os'
@@ -98,4 +98,76 @@ export async function focusListEmptyArea(page: Page, pane: 0 | 1 = 0): Promise<v
   const list = page.locator(`[data-testid="list-${pane}"]`)
   const box = await list.boundingBox()
   await list.click({ position: { x: 300, y: Math.max(8, (box?.height ?? 400) - 12) } })
+}
+
+export interface SystemDrag {
+  files: string[]
+  hasPicture: boolean
+}
+
+/**
+ * Opal hands a drag from a file list to the system (webContents.startDrag), which a test cannot drive. From this call
+ * on the main process only records it; read the records with systemDrags.
+ */
+export async function recordSystemDrags(h: Harness): Promise<void> {
+  await h.app.evaluate(({ BrowserWindow }) => {
+    const g = globalThis as unknown as { opalDrags?: SystemDrag[] }
+    if (g.opalDrags) return
+    const drags: SystemDrag[] = (g.opalDrags = [])
+    BrowserWindow.getAllWindows()[0].webContents.startDrag = (item) => {
+      drags.push({ files: item.files ?? [item.file], hasPicture: typeof item.icon !== 'string' && !item.icon.isEmpty() })
+    }
+  })
+}
+
+export function systemDrags(h: Harness): Promise<SystemDrag[]> {
+  return h.app.evaluate(() => (globalThis as unknown as { opalDrags: SystemDrag[] }).opalDrags)
+}
+
+/** Presses on an element and moves, as at the start of a drag, and returns what was handed to the system. */
+export async function pickUp(h: Harness, source: Locator): Promise<SystemDrag> {
+  await recordSystemDrags(h)
+  const before = (await systemDrags(h)).length
+  await source.scrollIntoViewIfNeeded()
+  const box = (await source.boundingBox())!
+  const x = box.x + Math.min(60, box.width / 2)
+  const y = box.y + box.height / 2
+  await h.page.mouse.move(x, y)
+  await h.page.mouse.down()
+  await h.page.mouse.move(x + 14, y + 3, { steps: 5 })
+  await expect.poll(async () => (await systemDrags(h)).length).toBe(before + 1)
+  await h.page.mouse.up()
+  return (await systemDrags(h)).at(-1)!
+}
+
+export interface DropOptions {
+  /** Keys held while dropping. */
+  keys?: ('Control' | 'Shift')[]
+  position?: { x: number; y: number }
+}
+
+/**
+ * Drops files on an element the way the system delivers a drag of real files, from Opal or any other application. Like
+ * Opal's own drag on Windows and Linux, it allows copying and linking but not moving: a target that asks for "move"
+ * gets no drop.
+ */
+export async function dropFiles(page: Page, target: Locator, files: string[], opts: DropOptions = {}): Promise<void> {
+  await target.scrollIntoViewIfNeeded()
+  const box = (await target.boundingBox())!
+  const x = box.x + (opts.position?.x ?? box.width / 2)
+  const y = box.y + (opts.position?.y ?? box.height / 2)
+  const modifiers = (opts.keys?.includes('Control') ? 2 : 0) | (opts.keys?.includes('Shift') ? 8 : 0)
+  const data = { items: [], files, dragOperationsMask: 1 | 2 }
+  const cdp = await page.context().newCDPSession(page)
+  for (const type of ['dragEnter', 'dragOver', 'dragOver', 'drop'] as const) {
+    await cdp.send('Input.dispatchDragEvent', { type, x, y, data, modifiers })
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r(null))))
+  }
+  await cdp.detach()
+}
+
+/** Drags from a file list and drops on an element of the same window. */
+export async function dragFiles(h: Harness, source: Locator, target: Locator, opts: DropOptions = {}): Promise<void> {
+  const { files } = await pickUp(h, source)
+  await dropFiles(h.page, target, files, opts)
 }

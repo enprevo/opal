@@ -3,6 +3,16 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Files and folders can be dragged out of Opal into other applications, from every view and several at once: attach
+  them to a mail in Outlook, upload them to Google Drive or another web page, drop them on the desktop or in another
+  file manager. Before, the other application received only their paths, as text.
+- Dropping inside Opal works as before (Ctrl copies, Shift moves). Two differences: other applications are offered a
+  copy, so the files stay in their folder, and on Windows and Linux the pointer shows "copy" also while Shift moves.
+
 ## [0.4.1] — 2026-11-30
 
 ### Fixed

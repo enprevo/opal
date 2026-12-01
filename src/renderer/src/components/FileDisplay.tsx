@@ -78,15 +78,8 @@ function TabBar({ pane }: { pane: 0 | 1 }) {
   )
 }
 
+/** The files and folders of a drop, whether the drag started in Opal or in another application. */
 export function readDragPaths(dt: DataTransfer): string[] {
-  const internal = dt.getData('application/x-opal-paths')
-  if (internal) {
-    try {
-      return JSON.parse(internal) as string[]
-    } catch {
-      return []
-    }
-  }
   const out: string[] = []
   for (const f of Array.from(dt.files)) {
     const p = window.opal.pathForFile(f)
