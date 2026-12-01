@@ -18,6 +18,15 @@ describe('settings normalisation', () => {
     expect('extra' in st).toBe(false)
     expect(normalizeState(null).prefs).toEqual(DEFAULT_PREFS)
   })
+  it('switches the toolbar text labels on once for settings saved before they were the default', () => {
+    const old = normalizeState({ prefs: { toolbarLabels: false } }).prefs
+    expect(old.toolbarLabels).toBe(true)
+    expect(old.toolbarLabelsSet).toBe(true)
+    // After that, turning them off sticks.
+    expect(normalizeState({ prefs: { toolbarLabels: false, toolbarLabelsSet: true } }).prefs.toolbarLabels).toBe(false)
+    expect(normalizeState({ prefs: { toolbarLabels: true, toolbarLabelsSet: true } }).prefs.toolbarLabels).toBe(true)
+    expect(DEFAULT_PREFS.toolbarLabels).toBe(true)
+  })
   it('replaces an unknown key map by the standard one', () => {
     expect(normalizeState({ prefs: { keymap: 'something-old' } }).prefs.keymap).toBe('standard')
     expect(normalizeState({ prefs: { keymap: 'commander' } }).prefs.keymap).toBe('commander')

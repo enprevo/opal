@@ -604,6 +604,24 @@ kbd {
   min-width: 0;
 }
 
+/* The filter folded to an icon: the path next to it gets all the room. */
+.filter-toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.filter-toggle:hover {
+  background: var(--hover);
+}
+
 .filter-box {
   display: flex;
   align-items: center;

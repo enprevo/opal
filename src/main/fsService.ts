@@ -7,6 +7,7 @@ import { pipeline } from 'node:stream/promises'
 import { Transform } from 'node:stream'
 import type {
   ConflictPolicy,
+  DeleteResult,
   DirListing,
   FileEntry,
   FindOptions,
@@ -447,6 +448,28 @@ export async function deletePermanent(paths: string[]): Promise<string[]> {
     }
   }
   return errors
+}
+
+/**
+ * Moves items to the trash. An item the trash cannot take although it exists (a network drive such as H:, some
+ * external disks: no trash on that volume) goes to `untrashable`, so the caller can offer to delete it permanently
+ * instead of just failing; an item that is already gone is an error.
+ */
+export async function trashItems(paths: string[], trash: (p: string) => Promise<void>): Promise<DeleteResult> {
+  const result: DeleteResult = { errors: [], untrashable: [] }
+  for (const p of paths) {
+    try {
+      await trash(p)
+    } catch (e) {
+      const exists = await fsp.lstat(p).then(
+        () => true,
+        () => false
+      )
+      if (exists) result.untrashable.push(p)
+      else result.errors.push(`${path.basename(p)}: ${(e as Error).message}`)
+    }
+  }
+  return result
 }
 
 // ---------------------------------------------------------------------------

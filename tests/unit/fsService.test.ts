@@ -505,3 +505,30 @@ describe('copy variants', () => {
     expect(await fsp.readFile(path.join(tmp, 'dst/new/deep/a.txt'), 'utf8')).toBe('A')
   })
 })
+
+describe('trashItems', () => {
+  it('trashes what the trash takes and reports no error', async () => {
+    const a = await write('a.txt')
+    const trashed: string[] = []
+    const r = await fsx.trashItems([a], async (p) => void trashed.push(p))
+    expect(r).toEqual({ errors: [], untrashable: [] })
+    expect(trashed).toEqual([a])
+  })
+  it('returns an existing item the trash cannot take (network drive) so it can be deleted permanently', async () => {
+    const a = await write('a.txt')
+    const b = await write('b.txt')
+    const r = await fsx.trashItems([a, b], async (p) => {
+      if (p === a) throw new Error('Failed to move item to trash')
+    })
+    expect(r.untrashable).toEqual([a])
+    expect(r.errors).toEqual([])
+  })
+  it('reports an item that is already gone as an error, not as untrashable', async () => {
+    const gone = path.join(tmp, 'gone.txt')
+    const r = await fsx.trashItems([gone], async () => {
+      throw new Error('no such file')
+    })
+    expect(r.untrashable).toEqual([])
+    expect(r.errors).toEqual(['gone.txt: no such file'])
+  })
+})

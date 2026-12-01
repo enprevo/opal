@@ -93,16 +93,7 @@ export async function bootstrap(): Promise<void> {
   void api().semanticStatus(false).then((st) => setState({ semantic: st }))
 
   api().onJobProgress((p) => setState((s) => ({ jobs: { ...s.jobs, [p.jobId]: p } })))
-  api().onWatchChanged((dir) => {
-    for (const pane of [0, 1] as const) {
-      for (const t of getState().panes[pane].tabs) {
-        // The changed folder may be the tab's folder or one shown inside it (expanded in place, or a column of the
-        // column view). Linux reports changes only for the folder itself, not for its parent.
-        const shown = samePath(t.path, dir) || [...t.expanded].some((x) => samePath(x, dir)) || Object.keys(t.children).some((x) => samePath(x, dir))
-        if (t.listing && shown) void loadTab(pane, t.id, t.path, { quiet: true })
-      }
-    }
-  })
+  api().onWatchChanged((dir) => reloadFolders([dir]))
   api().onListLate(applyLateEntries)
   installKeyboard()
 
@@ -656,6 +647,23 @@ export async function refreshPane(pane: 0 | 1, focusName?: string): Promise<void
   await loadTab(pane, t.id, t.path, { focusName })
 }
 
+/**
+ * Reads again, without messages, every tab that shows one of these folders. `belowFlat` also takes the Flat View tabs
+ * that contain one of them (not wanted for every change a watcher reports: their listing is a walk of the whole tree).
+ */
+export function reloadFolders(dirs: string[], belowFlat = false): void {
+  const changed = [...new Set(dirs)]
+  for (const pane of [0, 1] as const) {
+    for (const t of getState().panes[pane].tabs) {
+      // A changed folder may be the tab's folder or one shown inside it (expanded in place, or a column of the
+      // column view). Linux reports changes only for the folder itself, not for its parent.
+      const inside = [t.path, ...t.expanded, ...Object.keys(t.children)]
+      const shown = changed.some((dir) => inside.some((x) => samePath(x, dir)) || (belowFlat && t.flat && isAncestor(t.path, dir)))
+      if (t.listing && shown) void loadTab(pane, t.id, t.path, { quiet: true })
+    }
+  }
+}
+
 export async function refreshAll(): Promise<void> {
   const s = getState()
   await Promise.all(([0, 1] as const).map((p) => (p === 1 && !s.prefs.dualDisplay ? undefined : refreshPane(p))))
@@ -1187,10 +1195,42 @@ export async function deleteSelected(permanent = false, quiet = false): Promise<
   const entries = visibleEntries(tab, s.prefs)
   const lastIdx = entries.findIndex((e) => e.path === items[items.length - 1].path)
   const next = entries.slice(lastIdx + 1).find((e) => !items.some((i) => i.path === e.path)) ?? entries.slice(0, lastIdx).reverse().find((e) => !items.some((i) => i.path === e.path))
-  const errors = await api().remove(items.map((e) => e.path), useTrash)
+  const errors = await removePaths(items.map((e) => e.path), useTrash, quiet)
   if (errors.length) toast(`Delete: ${errors.length} error(s): ${errors[0]}`, 'error')
   updateTab(pane, null, () => ({ selected: new Set(), focusPath: next?.path ?? null }))
   await refreshAll()
+}
+
+/** Opens the filter box of a pane (it is a small icon until used) and puts the cursor in it. */
+export function openFilter(pane: 0 | 1): void {
+  window.dispatchEvent(new CustomEvent('opal-filter', { detail: pane }))
+}
+
+/**
+ * Deletes items and returns the error messages. With the trash on, an item the trash cannot take (a network drive such
+ * as H:, some external disks have no trash) is not an error: the user is asked whether to delete it permanently
+ * instead, like Explorer does. Without a question (`quiet`) it stays untouched and is reported.
+ */
+export async function removePaths(paths: string[], useTrash: boolean, quiet = false): Promise<string[]> {
+  const first = await api().remove(paths, useTrash)
+  const errors = [...first.errors]
+  const left = first.untrashable
+  if (!left.length) return errors
+  const ok =
+    !quiet &&
+    (await openDialog<boolean>('confirm', {
+      title: 'Delete permanently',
+      message:
+        (left.length === 1
+          ? `"${basename(left[0])}" cannot be moved to the trash`
+          : `${left.length} items cannot be moved to the trash`) +
+        ' (network drives and some external disks have no trash). Delete permanently? This cannot be undone.',
+      danger: true,
+      okLabel: 'Delete permanently'
+    }))
+  if (ok) errors.push(...(await api().remove(left, false)).errors)
+  else if (quiet) errors.push(...left.map((p) => `${basename(p)}: cannot be moved to the trash`))
+  return errors
 }
 
 export async function createFolder(name?: string): Promise<void> {

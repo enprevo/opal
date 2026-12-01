@@ -19,7 +19,7 @@ const SPRING_MS = 550
 
 function accepts(e: React.DragEvent): boolean {
   const t = e.dataTransfer.types
-  return t.includes(FAV_TYPE) || t.includes('application/x-opal-paths') || t.includes('Files')
+  return t.includes(FAV_TYPE) || t.includes('Files')
 }
 
 function startDrag(e: React.DragEvent, payload: Payload): void {

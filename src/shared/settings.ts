@@ -38,6 +38,12 @@ export function normalizePrefs(raw: unknown): Prefs {
     }
   }
   if (!out.columns.length) out.columns = [...DEFAULT_PREFS.columns]
+  // The toolbar's text labels became the default. Settings saved before that have them off: switch them on once
+  // (the flag records it), so turning them off again sticks.
+  if (raw.toolbarLabelsSet !== true) {
+    out.toolbarLabels = true
+    out.toolbarLabelsSet = true
+  }
   out.fontScale = Math.min(300, Math.max(50, out.fontScale))
   out.helperDelay = Math.min(5000, Math.max(0, out.helperDelay))
   return out

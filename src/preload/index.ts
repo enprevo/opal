@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import type {
+  DeleteResult,
   DirListing,
   FileEntry,
   FindOptions,
@@ -15,6 +16,7 @@ import type {
   SemanticSearchResult,
   SemanticStatus
 } from '../shared/types'
+import type { DragIcon } from '../shared/dragDrop'
 
 export interface AppInfo {
   platform: NodeJS.Platform
@@ -47,7 +49,7 @@ const api = {
   rename: (from: string, newName: string): Promise<string> => ipcRenderer.invoke('fs:rename', from, newName),
   renameMany: (pairs: { from: string; to: string }[]): Promise<{ done: { from: string; to: string }[]; errors: string[] }> =>
     ipcRenderer.invoke('fs:renameMany', pairs),
-  remove: (paths: string[], useTrash: boolean): Promise<string[]> => ipcRenderer.invoke('fs:delete', paths, useTrash),
+  remove: (paths: string[], useTrash: boolean): Promise<DeleteResult> => ipcRenderer.invoke('fs:delete', paths, useTrash),
   transfer: (req: TransferRequest, jobId: string): Promise<JobProgress> => ipcRenderer.invoke('fs:transfer', req, jobId),
   cancelJob: (jobId: string): Promise<void> => ipcRenderer.invoke('job:cancel', jobId),
   folderSize: (p: string, jobId: string): Promise<{ bytes: number; files: number; dirs: number }> =>
@@ -91,7 +93,8 @@ const api = {
   writeClipboardText: (text: string): Promise<void> => ipcRenderer.invoke('clipboard:writeText', text),
   pickFolder: (): Promise<string | null> => ipcRenderer.invoke('dialog:pickFolder'),
   icon: (p: string, isDir: boolean, size: 'small' | 'normal' | 'large' = 'small'): Promise<string> => ipcRenderer.invoke('icon:get', p, isDir, size),
-  startDrag: (paths: string[]): void => ipcRenderer.send('drag:start', paths),
+  /** Call from a prevented dragstart. Resolves when the drag is over (on macOS as soon as it has started). */
+  startDrag: (paths: string[], icon?: DragIcon): Promise<void> => ipcRenderer.invoke('drag:start', paths, icon),
   watch: (dirs: string[]): void => ipcRenderer.send('watch:set', dirs),
   nativeEdit: (action: string): void => ipcRenderer.send('edit:native', action),
   onMenuEdit: (cb: (action: string) => void): (() => void) => {

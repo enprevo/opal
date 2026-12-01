@@ -984,7 +984,7 @@ function DuplicatesDialog({ root }: { root: string }) {
   const deleteMarked = async (): Promise<void> => {
     if (!marked.size) return
     setBusy(true)
-    const errors = await window.opal.remove([...marked], getState().prefs.useTrash)
+    const errors = await A.removePaths([...marked], getState().prefs.useTrash)
     setBusy(false)
     if (errors.length) toast(`Delete: ${errors.length} error(s): ${errors[0]}`, 'error')
     await scan()
