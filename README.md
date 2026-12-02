@@ -64,7 +64,7 @@ built natively for its CPU (x64 and ARM64), so the local AI model runs at full s
 | --- | --- | --- |
 | **Windows 10/11** | `Opal-x.y.z-win-x64.exe` (installer), `…-portable.exe`, `…-win-arm64.exe` | SmartScreen may warn because the build is not code-signed yet: *More info → Run anyway*. |
 | **macOS 12+** | `Opal-x.y.z-mac-arm64.dmg` (Apple Silicon), `Opal-x.y.z-mac-x64.dmg` (Intel) | Not notarized yet: the first time, right-click Opal → **Open**, or run `xattr -dr com.apple.quarantine /Applications/Opal.app`. |
-| **Ubuntu / Debian** | `Opal-x.y.z-linux-x64.deb`, `…-arm64.deb` | Recommended on Ubuntu: `sudo apt install ./Opal-*.deb` |
+| **Ubuntu / Debian** | `Opal-x.y.z-linux-x64.deb`, `…-arm64.deb` | Recommended on Ubuntu: `sudo apt install ./Opal-*.deb`, which also brings 7-Zip for 7Z archives. RAR needs `unrar`. |
 | **Other Linux** | `.AppImage`, `.rpm` | AppImage needs FUSE 2 (`sudo apt install libfuse2t64` on Ubuntu 24.04). On Ubuntu 23.10+ Opal disables the Chromium sandbox automatically when run as an AppImage (AppArmor restriction); the `.deb` keeps it. |
 
 ## Keyboard

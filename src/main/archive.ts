@@ -92,6 +92,9 @@ const windowsTar = (): string => path.join(process.env.SystemRoot ?? 'C:\\Window
 
 export const sevenZip = (): Promise<string | null> => findProgram(['7zz', '7z', '7za'], [...programFiles('7-Zip\\7z.exe'), '/opt/homebrew/bin/7zz', '/usr/local/bin/7zz'])
 const unrar = (): Promise<string | null> => findProgram(['unrar'], programFiles('WinRAR\\UnRAR.exe'))
+/** What to tell when a program is missing. Linux users get the command; Ubuntu's 7-Zip has no code for RAR. */
+const install = (program: '7-Zip' | 'UnRAR'): string =>
+  process.platform === 'linux' ? `install ${program} (Ubuntu: sudo apt install ${program === 'UnRAR' ? 'unrar' : '7zip'})` : `install ${program}`
 /** libarchive's tar also reads 7z and RAR: the system tar of Windows and macOS is one. */
 const bsdtar = (): Promise<string | null> => findProgram(['bsdtar'], IS_WIN ? [windowsTar()] : process.platform === 'darwin' ? ['/usr/bin/tar'] : [])
 const systemTar = async (): Promise<string> => (IS_WIN && (await exists(windowsTar())) ? windowsTar() : 'tar')
@@ -526,9 +529,16 @@ async function extractInto(archive: string, kind: ArchiveKind, root: string, pro
     const seven = await sevenZip()
     const tar = await bsdtar()
     if (rar) await run(rar, ['x', '-o-', '-p-', '-y', '--', archive, root + path.sep], token)
-    else if (seven && !(kind === 'rar' && /7za(\.exe)?$/i.test(seven))) await run(seven, ['x', '-y', '-bd', '-p', `-o${root}`, '--', archive], token)
+    else if (seven && !(kind === 'rar' && /7za(\.exe)?$/i.test(seven)))
+      await run(seven, ['x', '-y', '-bd', '-p', `-o${root}`, '--', archive], token).catch((e: unknown) => {
+        if (kind !== 'rar' || process.platform !== 'linux' || e instanceof Cancelled) throw e
+        throw new Error(`${(e as Error).message}; to extract RAR archives ${install('UnRAR')}`)
+      })
     else if (tar) await run(tar, ['-xf', archive, '-C', root], token)
-    else throw new Error(`to extract ${kind.toUpperCase()} archives install ${kind === 'rar' ? 'UnRAR or 7-Zip' : '7-Zip'}`)
+    else {
+      const needed = kind !== 'rar' ? install('7-Zip') : process.platform === 'linux' ? install('UnRAR') : 'install UnRAR or 7-Zip'
+      throw new Error(`to extract ${kind.toUpperCase()} archives ${needed}`)
+    }
   }
   progress.value.doneFiles++
 }
@@ -618,7 +628,7 @@ export async function compress(
         await run(await systemTar(), ['-czf', partial, ...args], token)
       } else {
         const seven = await sevenZip()
-        if (!seven) throw new Error('install 7-Zip to create 7Z archives')
+        if (!seven) throw new Error(`to create 7Z archives ${install('7-Zip')}`)
         await run(seven, ['a', '-t7z', '-y', '-bd', '--', partial, ...sources], token)
       }
       progress.value.doneFiles = sources.length

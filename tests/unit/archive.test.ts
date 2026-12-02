@@ -205,6 +205,37 @@ describe('zip', () => {
   })
 })
 
+describe('7z and rar', () => {
+  const has7z = has('7zz') || has('7z') || has('7za')
+
+  it.skipIf(!has7z)('compresses and extracts a folder with 7-Zip', async () => {
+    const binary = await project()
+    const made = await zip([at('src/progetto')], at('p.7z'), undefined, '7z')
+    expect(made.errors).toEqual([])
+    const out = await unzipTo(made.created, at('out'), true)
+    expect(out.errors).toEqual([])
+    await check('out/p/progetto', binary)
+  })
+
+  it.skipIf(process.platform !== 'linux')('says how to get the missing program', async () => {
+    await put('a.7z', 'x')
+    await put('b.rar', 'x')
+    const searched = process.env.PATH
+    process.env.PATH = ''
+    try {
+      const out = await unzipTo([at('a.7z'), at('b.rar')], at('out'), true)
+      expect(out.errors).toEqual([
+        'a.7z: to extract 7Z archives install 7-Zip (Ubuntu: sudo apt install 7zip)',
+        'b.rar: to extract RAR archives install UnRAR (Ubuntu: sudo apt install unrar)'
+      ])
+      const made = await zip([at('a.7z')], at('c.7z'), undefined, '7z')
+      expect(made.errors).toEqual(['c.7z: to create 7Z archives install 7-Zip (Ubuntu: sudo apt install 7zip)'])
+    } finally {
+      process.env.PATH = searched
+    }
+  })
+})
+
 describe('tar.gz and gz', () => {
   it.skipIf(!has('tar'))('compresses and extracts a folder with the system tar', async () => {
     const binary = await project()
