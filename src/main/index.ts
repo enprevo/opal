@@ -12,7 +12,8 @@ import { fromImport, toExport } from '../shared/settings'
 import { SemanticClient } from './semantic/client'
 import type { SemanticOptions } from './semantic'
 import { listZip } from './semantic/extract'
-import type { FindOptions, PersistedState, SemanticSearchOptions, TransferRequest, WindowState } from '../shared/types'
+import * as archive from './archive'
+import type { CompressRequest, ExtractRequest, FindOptions, PersistedState, SemanticSearchOptions, TransferRequest, WindowState } from '../shared/types'
 
 if (process.env.OPAL_USER_DATA) app.setPath('userData', process.env.OPAL_USER_DATA)
 
@@ -196,6 +197,27 @@ function registerIpc(): void {
       jobs.delete(jobId)
     }
   })
+  ipcMain.handle('archive:compress', async (e, req: CompressRequest, jobId: string) => {
+    const token = tokenFor(jobId)
+    try {
+      const res = await archive.compress(req, jobId, (p) => e.sender.send('job:progress', p), token)
+      if (res.created.length) await undoFor(e.sender).push({ type: 'create', created: res.created })
+      return res
+    } finally {
+      jobs.delete(jobId)
+    }
+  })
+  ipcMain.handle('archive:extract', async (e, req: ExtractRequest, jobId: string) => {
+    const token = tokenFor(jobId)
+    try {
+      const res = await archive.extract(req, jobId, (p) => e.sender.send('job:progress', p), token)
+      if (res.created.length) await undoFor(e.sender).push({ type: 'create', created: res.created })
+      return res
+    } finally {
+      jobs.delete(jobId)
+    }
+  })
+  ipcMain.handle('archive:tools', async () => ({ sevenZip: !!(await archive.sevenZip()) }))
   ipcMain.handle('job:cancel', (_e, jobId: string) => {
     const t = jobs.get(jobId)
     if (t) t.cancelled = true
