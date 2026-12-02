@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import path from 'node:path'
-import { launch, write, item, focusedName, cssValue, type Harness } from './helpers'
+import { launch, write, item, focusedName, cssValue, dragFiles, type Harness } from './helpers'
 
 let h: Harness | null = null
 
@@ -30,10 +30,10 @@ test('favorites bar: drag folders and files in, open them, group them in a folde
   await expect(p.getByTestId('favbar-hint')).toBeVisible()
 
   // Drag a folder and a file from the list onto the bar.
-  await (await item(p, 0, 'docs')).dragTo(bar)
+  await dragFiles(h, await item(p, 0, 'docs'), bar)
   await expect(items).toHaveCount(1)
   await expect(items.first()).toHaveText('docs')
-  await (await item(p, 0, 'note.txt')).dragTo(bar)
+  await dragFiles(h, await item(p, 0, 'note.txt'), bar)
   await expect(items).toHaveCount(2)
   await expect(items.nth(1)).toHaveText('note.txt')
   await expect(p.getByTestId('favbar-hint')).toHaveCount(0)
@@ -42,7 +42,7 @@ test('favorites bar: drag folders and files in, open them, group them in a folde
   await expect(p.getByTestId('favorites-section')).toHaveCount(0)
 
   // Dropping the same item again does not double it (dropped where it already is, it stays there).
-  await (await item(p, 0, 'docs')).dragTo(items.first(), { targetPosition: { x: 3, y: 10 } })
+  await dragFiles(h, await item(p, 0, 'docs'), items.first(), { position: { x: 3, y: 10 } })
   await expect(items).toHaveText(['docs', 'note.txt'])
 
   // Clicking a folder goes into it.
@@ -77,7 +77,7 @@ test('favorites bar: drag folders and files in, open them, group them in a folde
   const box = (await group.boundingBox())!
   await items.nth(1).dragTo(group, { targetPosition: { x: box.width / 2, y: box.height / 2 } })
   await expect(items).toHaveCount(1)
-  await (await item(p, 0, 'music')).dragTo(group, { targetPosition: { x: box.width / 2, y: box.height / 2 } })
+  await dragFiles(h, await item(p, 0, 'music'), group)
   await expect.poll(async () => (await saved(p)).favorites).toEqual([
     { path: note, file: true },
     { path: docs, group: 'Work' },
@@ -267,21 +267,21 @@ test('drag a folder or file onto the bar exactly where you want it, also between
   }
 
   // A new folder dropped in the space between docs and music goes there, not at the end.
-  await (await item(p, 0, 'pics')).dragTo(bar, { targetPosition: await gap(0, 1) })
+  await dragFiles(h, await item(p, 0, 'pics'), bar, { position: await gap(0, 1) })
   await expect(items).toHaveText(['docs', 'pics', 'music', 'My note'])
 
   // A file already on the bar, dragged again from the list, moves to the new place and keeps its name.
-  await (await item(p, 0, 'note.txt')).dragTo(bar, { targetPosition: await gap(0, 1) })
+  await dragFiles(h, await item(p, 0, 'note.txt'), bar, { position: await gap(0, 1) })
   await expect(items).toHaveText(['docs', 'My note', 'pics', 'music'])
   await expect(p.getByTestId('toasts')).toContainText('Moved in favorites')
 
   // Dropped on the left half of a favorite it goes before it; past the last one, at the end.
   const music = path.join(h.left, 'music')
-  await (await item(p, 0, 'music')).dragTo(items.first(), { targetPosition: { x: 4, y: 10 } })
+  await dragFiles(h, await item(p, 0, 'music'), items.first(), { position: { x: 4, y: 10 } })
   await expect(items).toHaveText(['music', 'docs', 'My note', 'pics'])
   const last = (await items.last().boundingBox())!
   const barBox = (await bar.boundingBox())!
-  await (await item(p, 0, 'music')).dragTo(bar, { targetPosition: { x: last.x + last.width + 30 - barBox.x, y: barBox.height / 2 } })
+  await dragFiles(h, await item(p, 0, 'music'), bar, { position: { x: last.x + last.width + 30 - barBox.x, y: barBox.height / 2 } })
   await expect(items).toHaveText(['docs', 'My note', 'pics', 'music'])
   await expect.poll(async () => (await saved(p)).favorites.map((f) => f.path)).toEqual([path.join(h!.left, 'docs'), path.join(h!.left, 'note.txt'), path.join(h!.left, 'pics'), music])
 })

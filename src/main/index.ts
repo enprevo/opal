@@ -5,6 +5,8 @@ import { spawn } from 'node:child_process'
 import { readFileSync, watch, promises as fsp, type FSWatcher } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import * as fsx from './fsService'
+import { startFileDrag } from './dragOut'
+import type { DragIcon } from '../shared/dragDrop'
 import { SettingsStore } from './settings'
 import { fromImport, toExport } from '../shared/settings'
 import { SemanticClient } from './semantic/client'
@@ -392,14 +394,7 @@ function registerIpc(): void {
     }
   })
 
-  ipcMain.on('drag:start', async (e, paths: string[]) => {
-    try {
-      const icon = await app.getFileIcon(paths[0], { size: 'normal' })
-      e.sender.startDrag({ file: paths[0], files: paths, icon })
-    } catch {
-      // ignore
-    }
-  })
+  ipcMain.handle('drag:start', (e, paths: string[], icon?: DragIcon) => startFileDrag(e.sender, paths, icon))
 }
 
 function registerProtocol(): void {

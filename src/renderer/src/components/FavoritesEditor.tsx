@@ -295,7 +295,7 @@ export function FavoritesEditor() {
 
   const folderName = (f: FolderKey): string => (f === 'bar' ? 'Favorites bar' : (groups.find((g) => g.key === f)?.name ?? ''))
 
-  const accepts = (e: React.DragEvent): boolean => e.dataTransfer.types.includes(DRAG_TYPE) || e.dataTransfer.types.includes('Files') || e.dataTransfer.types.includes('application/x-opal-paths')
+  const accepts = (e: React.DragEvent): boolean => e.dataTransfer.types.includes(DRAG_TYPE) || e.dataTransfer.types.includes('Files')
 
   const dropAt = (e: React.DragEvent, target: DropTarget): void => {
     e.preventDefault()

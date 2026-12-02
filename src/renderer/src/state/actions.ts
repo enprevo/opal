@@ -94,16 +94,7 @@ export async function bootstrap(): Promise<void> {
   void api().semanticStatus(false).then((st) => setState({ semantic: st }))
 
   api().onJobProgress((p) => setState((s) => ({ jobs: { ...s.jobs, [p.jobId]: p } })))
-  api().onWatchChanged((dir) => {
-    for (const pane of [0, 1] as const) {
-      for (const t of getState().panes[pane].tabs) {
-        // The changed folder may be the tab's folder or one shown inside it (expanded in place, or a column of the
-        // column view). Linux reports changes only for the folder itself, not for its parent.
-        const shown = samePath(t.path, dir) || [...t.expanded].some((x) => samePath(x, dir)) || Object.keys(t.children).some((x) => samePath(x, dir))
-        if (t.listing && shown) void loadTab(pane, t.id, t.path, { quiet: true })
-      }
-    }
-  })
+  api().onWatchChanged((dir) => reloadFolders([dir]))
   api().onListLate(applyLateEntries)
   installKeyboard()
 
@@ -655,6 +646,23 @@ export async function loadTab(pane: 0 | 1, tabId: string, path: string, opts: { 
 export async function refreshPane(pane: 0 | 1, focusName?: string): Promise<void> {
   const t = activeTab(pane)
   await loadTab(pane, t.id, t.path, { focusName })
+}
+
+/**
+ * Reads again, without messages, every tab that shows one of these folders. `belowFlat` also takes the Flat View tabs
+ * that contain one of them (not wanted for every change a watcher reports: their listing is a walk of the whole tree).
+ */
+export function reloadFolders(dirs: string[], belowFlat = false): void {
+  const changed = [...new Set(dirs)]
+  for (const pane of [0, 1] as const) {
+    for (const t of getState().panes[pane].tabs) {
+      // A changed folder may be the tab's folder or one shown inside it (expanded in place, or a column of the
+      // column view). Linux reports changes only for the folder itself, not for its parent.
+      const inside = [t.path, ...t.expanded, ...Object.keys(t.children)]
+      const shown = changed.some((dir) => inside.some((x) => samePath(x, dir)) || (belowFlat && t.flat && isAncestor(t.path, dir)))
+      if (t.listing && shown) void loadTab(pane, t.id, t.path, { quiet: true })
+    }
+  }
 }
 
 export async function refreshAll(): Promise<void> {

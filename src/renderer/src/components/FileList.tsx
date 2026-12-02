@@ -34,6 +34,8 @@ import { basename, dirname, stem, validateFileName } from '@shared/paths'
 import { FileIcon, thumbUrl } from './FileIcon'
 import { NameText } from './FindAsYouType'
 import { readDragPaths } from './FileDisplay'
+import { dragFiles } from '../dragOut'
+import { dropEffectFor } from '@shared/dragDrop'
 
 interface RenderCtx {
   tab: TabState
@@ -196,6 +198,8 @@ export function FileList({ pane }: { pane: 0 | 1 }) {
   const [size, setSize] = useState({ w: 600, h: 400 })
   const [dropTarget, setDropTarget] = useState<string | null>(null)
   const pendingClick = useRef<FileEntry | null>(null)
+  /** The press became a drag: should its click still arrive, it must not open or reselect anything. */
+  const dragged = useRef(false)
 
   useLayoutEffect(() => {
     const el = scrollRef.current
@@ -276,6 +280,7 @@ export function FileList({ pane }: { pane: 0 | 1 }) {
     }
   }
   const onItemClick = (e: React.MouseEvent, entry: FileEntry): void => {
+    if (dragged.current) return
     if (pendingClick.current === entry) {
       pendingClick.current = null
       A.clickEntry(pane, entry, { ctrl: false, shift: false })
@@ -292,10 +297,12 @@ export function FileList({ pane }: { pane: 0 | 1 }) {
       A.clickEntry(pane, entry, { ctrl: false, shift: false })
       sel = new Set([entry.path])
     }
-    const paths = entries.filter((x) => sel.has(x.path)).map((x) => x.path)
-    e.dataTransfer.setData('application/x-opal-paths', JSON.stringify(paths))
-    e.dataTransfer.setData('text/plain', paths.join('\n'))
-    e.dataTransfer.effectAllowed = 'copyMove'
+    e.preventDefault()
+    // Until the next press, wherever it lands (in column view it may not reach onItemMouseDown).
+    dragged.current = true
+    window.addEventListener('mousedown', () => (dragged.current = false), { capture: true, once: true })
+    const items = entries.filter((x) => sel.has(x.path))
+    dragFiles(items.length ? items : [entry], entry, e.currentTarget)
   }
   const onDropOn = (e: React.DragEvent, dest: string): void => {
     e.preventDefault()
@@ -324,7 +331,7 @@ export function FileList({ pane }: { pane: 0 | 1 }) {
       ? (e: React.DragEvent) => {
           e.preventDefault()
           e.stopPropagation()
-          e.dataTransfer.dropEffect = e.shiftKey ? 'move' : 'copy'
+          e.dataTransfer.dropEffect = dropEffectFor(e.dataTransfer.effectAllowed, e.shiftKey)
           if (dropTarget !== entry.path) setDropTarget(entry.path)
         }
       : undefined,
@@ -427,7 +434,7 @@ export function FileList({ pane }: { pane: 0 | 1 }) {
       onContextMenu={(e) => onContextMenu(e, null)}
       onDragOver={(e) => {
         e.preventDefault()
-        e.dataTransfer.dropEffect = e.shiftKey ? 'move' : 'copy'
+        e.dataTransfer.dropEffect = dropEffectFor(e.dataTransfer.effectAllowed, e.shiftKey)
       }}
       onDrop={(e) => onDropOn(e, tab.path)}
     >
