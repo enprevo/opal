@@ -71,6 +71,8 @@ linux:
       Categories: Utility;FileManager;System;
 deb:
   depends: [libgtk-3-0, libnotify4, libnss3, libxss1, libxtst6, xdg-utils, libatspi2.0-0, libuuid1, libsecret-1-0]
+  # 7-Zip reads and writes 7Z archives: recommended, so apt installs it with Opal. libappindicator is the default.
+  recommends: [libappindicator3-1, '7zip | p7zip-full']
 
 publish:
   provider: github

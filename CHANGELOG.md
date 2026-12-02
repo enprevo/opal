@@ -3,6 +3,17 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.5.1] — 2026-12-02
+
+### Fixed
+
+- Pressing <kbd>Ctrl</kbd> or <kbd>Shift</kbd> before you start dragging works: the whole selection goes, and inside
+  Opal <kbd>Ctrl</kbd> copies and <kbd>Shift</kbd> moves. Before, with Ctrl only the file under the pointer was
+  dragged, and with Shift nothing was. For this, Ctrl+click and Shift+click on a file that is already selected change
+  the selection when the button is released, as a plain click does.
+- 7Z archives on Ubuntu and Debian: installing the `.deb` now brings 7-Zip with it. When a program for an archive is
+  missing, the message says how to install it. RAR still needs UnRAR (`sudo apt install unrar`).
+
 ## [0.5.0] — 2026-12-02
 
 ### Added
@@ -203,6 +214,8 @@ First public release.
   <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+digit and Option/AltGr combinations; Ubuntu AppImages start under the AppArmor
   user-namespace restriction; "Open terminal here" finds the terminal of each desktop.
 
+[0.5.1]: https://github.com/enprevo/opal/releases/tag/v0.5.1
+[0.5.0]: https://github.com/enprevo/opal/releases/tag/v0.5.0
 [0.4.1]: https://github.com/enprevo/opal/releases/tag/v0.4.1
 [0.4.0]: https://github.com/enprevo/opal/releases/tag/v0.4.0
 [0.3.0]: https://github.com/enprevo/opal/releases/tag/v0.3.0
