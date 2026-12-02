@@ -51,6 +51,49 @@ test('dragging out of a list hands the real files and folders to the system, fro
   expect((await pickUp(h, await item(p, 0, 'other.txt'))).files).toEqual([other])
 })
 
+test('with Ctrl or Shift already held, a selected item drags the whole selection; without a drag the click selects as usual', async () => {
+  h = await launch(async (left) => {
+    for (const n of ['a.txt', 'b.txt', 'c.txt', 'd.txt']) await write(path.join(left, n), n)
+  })
+  const p = h.page
+  const full = (...n: string[]): string[] => n.map((x) => path.join(h!.left, x))
+  // On macOS Ctrl+click opens the context menu: the key that adds to a selection is Command.
+  const add = process.platform === 'darwin' ? 'Meta' : 'Control'
+
+  await (await item(p, 0, 'a.txt')).click()
+  await (await item(p, 0, 'c.txt')).click({ modifiers: ['Shift'] })
+  for (const key of [add, 'Shift']) {
+    await p.keyboard.down(key)
+    expect((await pickUp(h, await item(p, 0, 'b.txt'))).files, key).toEqual(full('a.txt', 'b.txt', 'c.txt'))
+    await p.keyboard.up(key)
+    expect(await selectedNames(p, 0), key).toEqual(['a.txt', 'b.txt', 'c.txt'])
+  }
+
+  // The other views too: there the press lands on the icon or on the name inside the item.
+  for (const view of ['list', 'icons', 'thumbnails', 'columns', 'details']) {
+    await command(p, `Set VIEW=${view}`)
+    await expect(p.getByTestId('list-0')).toHaveClass(view === 'columns' ? /column-view/ : new RegExp(`view-${view}`))
+    await (await item(p, 0, 'a.txt')).click()
+    await (await item(p, 0, 'c.txt')).click({ modifiers: ['Shift'] })
+    await p.keyboard.down('Shift')
+    expect((await pickUp(h, await item(p, 0, 'b.txt'))).files, view).toEqual(full('a.txt', 'b.txt', 'c.txt'))
+    await p.keyboard.up('Shift')
+  }
+
+  // An item outside the selection joins it and goes with the others.
+  await p.keyboard.down(add)
+  expect((await pickUp(h, await item(p, 0, 'd.txt'))).files).toEqual(full('a.txt', 'b.txt', 'c.txt', 'd.txt'))
+  await p.keyboard.up(add)
+
+  // Clicks: Ctrl takes a selected item out, Shift selects from there to the clicked one.
+  await (await item(p, 0, 'b.txt')).click({ modifiers: ['ControlOrMeta'] })
+  expect(await selectedNames(p, 0)).toEqual(['a.txt', 'c.txt', 'd.txt'])
+  await (await item(p, 0, 'c.txt')).click({ modifiers: ['Shift'] })
+  expect(await selectedNames(p, 0)).toEqual(['b.txt', 'c.txt'])
+  await (await item(p, 0, 'c.txt')).click()
+  expect(await selectedNames(p, 0)).toEqual(['c.txt'])
+})
+
 test('a drag starts also without a usable picture', async () => {
   h = await launch(async (left) => {
     await write(path.join(left, 'a.txt'), 'a')

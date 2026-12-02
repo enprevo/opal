@@ -197,7 +197,8 @@ export function FileList({ pane }: { pane: 0 | 1 }) {
   const [scrollTop, setScrollTop] = useState(0)
   const [size, setSize] = useState({ w: 600, h: 400 })
   const [dropTarget, setDropTarget] = useState<string | null>(null)
-  const pendingClick = useRef<FileEntry | null>(null)
+  /** A press on a selected item: what its click does to the selection waits for the release. */
+  const pendingClick = useRef<{ path: string; mods: { ctrl: boolean; shift: boolean } } | null>(null)
   /** The press became a drag: should its click still arrive, it must not open or reselect anything. */
   const dragged = useRef(false)
 
@@ -273,7 +274,8 @@ export function FileList({ pane }: { pane: 0 | 1 }) {
     if (e.button !== 0) return
     scrollRef.current?.focus()
     const mods = { ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey }
-    if (tab.selected.has(entry.path) && !mods.ctrl && !mods.shift) pendingClick.current = entry
+    // The press may start a drag of the whole selection, also with Ctrl or Shift held to say copy or move.
+    if (tab.selected.has(entry.path)) pendingClick.current = { path: entry.path, mods }
     else {
       pendingClick.current = null
       A.clickEntry(pane, entry, mods)
@@ -281,9 +283,10 @@ export function FileList({ pane }: { pane: 0 | 1 }) {
   }
   const onItemClick = (e: React.MouseEvent, entry: FileEntry): void => {
     if (dragged.current) return
-    if (pendingClick.current === entry) {
+    const pending = pendingClick.current
+    if (pending?.path === entry.path) {
       pendingClick.current = null
-      A.clickEntry(pane, entry, { ctrl: false, shift: false })
+      A.clickEntry(pane, entry, pending.mods)
     }
     if (prefs.singleClickOpen && !e.ctrlKey && !e.shiftKey && !e.metaKey) void A.openEntry(pane, entry)
   }
